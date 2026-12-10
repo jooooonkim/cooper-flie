@@ -31,7 +31,7 @@ K1, K2 = 3.0, 3.0        # N/m
 B = 10.0                 # energy gain
 X1_0, X2_0 = -0.6, 0.6   # rest spots, m
 AMPLITUDE = 0.4          # M1 start, m from its rest spot
-# M2 start, m from its rest spot. leave one uncommented
+# M2 start and behavior by it uhhh
 M2_START = 0.65          # together
 # M2_START = -0.25       # against
 # M2_START = 0.0         # reaction
@@ -117,7 +117,7 @@ def main():
             a2 = -K2 * stretch / M2 - B * (e - e_d) * v2
 
             for drone, s, ax in ((m1, s1, a1), (m2, s2, a2)):
-                ay = -Y_KP * s.y - Y_KD * s.vy                                 # hold y = 0
+                ay = -Y_KP * s.y - Y_KD * s.vy                                 # hold y = theta
                 pitch = max(-MAX_TILT, min(MAX_TILT, math.degrees(ax / G)))   # small angle, a = g theta
                 roll = max(-MAX_TILT, min(MAX_TILT, math.degrees(ay / G)))
                 drone.attitude_setpoint(-1 * roll, -1 * pitch, -YAW_KP * s.yaw, HEIGHT)
@@ -130,7 +130,7 @@ def main():
             rate.sleep()
 
         if not (keys1.kill or keys2.kill):
-            # land both at once, otherwise one sits with no setpoints while the other lands
+            # land both at once, or else one sits with no setpoints while the other lands so ye
             print("landing")
             landing = [threading.Thread(target=d.land) for d in (m1, m2)]
             for t in landing:
