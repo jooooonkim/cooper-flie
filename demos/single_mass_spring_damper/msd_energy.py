@@ -6,7 +6,9 @@ python3 demos/single_mass_spring_damper/msd_energy.py --sim
 """
 
 import math
+import multiprocessing as mp
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -37,14 +39,46 @@ def tilt(accel):
     return max(-MAX_TILT, min(MAX_TILT, math.degrees(accel / G)))
 
 
+def live_graph(q):
+    # live x vs time, last 10 s
+    import matplotlib.pyplot as plt
+    from matplotlib.animation import FuncAnimation
+
+    ts, xs = [], []
+    fig, graph = plt.subplots()
+    line, = graph.plot([], [])
+    graph.axhline(X0 + AMPLITUDE, color="gray", ls=":")
+    graph.axhline(X0 - AMPLITUDE, color="gray", ls=":")
+    graph.set_ylim(FENCE.lo[0], FENCE.hi[0])
+    graph.set_xlabel("time (s)")
+    graph.set_ylabel("x (m)")
+
+    def update(_):
+        while not q.empty():
+            t, x = q.get()
+            ts.append(t)
+            xs.append(x)
+        if ts:
+            line.set_data(ts[-500:], xs[-500:])
+            graph.set_xlim(ts[-1] - 10, ts[-1])
+
+    anim = FuncAnimation(fig, update, interval=100, cache_frame_data=False)
+    plt.show()
+
+
 def main():
     sim = "--sim" in sys.argv
+    q = mp.Queue()
+    graph = mp.Process(target=live_graph, args=(q,))
+    graph.start()
+
     with open_drone(URI, sim=sim) as drone, Keys(drone) as keys:
         drone.takeoff(HEIGHT)
         drone.go_to(X0 + AMPLITUDE, 0.0, HEIGHT, 0.0, 3.0)   # start at amplitude, E = Ed
         print("let go. q land, esc kill")
 
         rate = Rate(50)
+        t0 = time.monotonic()
         while not keys.stop:
             s = drone.state
             if drone.state_age() > 0.25 or not FENCE.contains(s.pos, slack=0.05):
@@ -58,10 +92,14 @@ def main():
 
             pitch, roll = tilt(ax), tilt(ay)
             drone.attitude_setpoint(-1 * roll, -1 * pitch, -YAW_KP * s.yaw, HEIGHT)
+
+            q.put((time.monotonic() - t0, s.x))
             rate.sleep()
 
         if not keys.kill:
             print("landing")
+
+    graph.join()   # graph stays up after landing, close it to exit
 
 
 if __name__ == "__main__":

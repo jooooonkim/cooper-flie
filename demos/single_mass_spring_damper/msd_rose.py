@@ -2,9 +2,9 @@
 
 energy used to hold both the wobble size and the spin speed. q land, esc kill
 
-radial:      rho'' = -k/m rho - b_r (Er - Erd) rho',  rho = r - r0
-tangential:  vt'   = -b_t (Et - Etd) v,               Et = 1/2 m vt^2
-petals per lap = sqrt(k/m) r0 / v. whole number closes, anything else keeps drifting
+radial:      rho'' = -k/m rho - b_r (Er - Erd) rho', rho = r - r0
+tangential:  vt'   = -b_t (Et - Etd) v, Et = 1/2 m vt^2
+petals per "lap" = sqrt(k/m) r0 / v. whole number closes, anything else keeps drifting
 
 python3 demos/single_mass_spring_damper/msd_rose.py --sim
 """
@@ -91,7 +91,7 @@ def main():
             rate.sleep()
 
         if not keys.kill:
-            print("\nlanding")
+            print("landing")
 
 
 if __name__ == "__main__":

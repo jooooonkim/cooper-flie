@@ -28,7 +28,7 @@ class State:
         return np.array([self.x, self.y, self.z])
 
 
-# from calibrate_signs.py
+# from calibrating the signs
 DEFAULT_SIGNS = {"pitch": -1, "roll": -1, "yaw": 1}
 
 
